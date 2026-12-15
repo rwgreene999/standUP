@@ -9,14 +9,15 @@ This is a small Qt desktop app, built around main.cpp, called “Chair Reminder.
 * Get to work, this will notify you when the time is up
 * for fun, go to settings, pick sound for the for your notification, or colors 
 
-## this is Version 0.11
 A working Linux program.  After switching to linux, I 
 abandoned TimeToy a rich Windows app, also on Github. 
 I wanted to move back to my roots, with cpp.  
 
+For windows time program, see https://github.com/rwgreene999/TimeToy 
+
 ## Build and run: 
 
-This is build under vs-code, but you can build it without vs-code also. 
+I use vs-code, but this can be build without any IDE. 
 
 It uses cmake which you might need to install: ( sudo apt install cmake ) 
 
@@ -41,7 +42,7 @@ rm -rf build && cmake -S . -B build && cmake --build build --parallel && (cd bui
 ## to play music 
 Not sure I understand Linux sound processing, 
 but I use qt6 which is supposed to handle this for me.  
-Before switching sound to qt6, the app would tries to find an installed player such as:
+Before switching sound to qt6, the app would try to find an installed player such as:
 
     ffplay
     vlc
@@ -80,14 +81,17 @@ Also I had to install and use pavucontrol to see what I was playing music to a d
 * DONE: newColors "0.20.0 added Post Modern Tech and liquid Glass color schemes" 
 * DONE: BugBeepToMP3 "0.21.0 clicking Browse switches the notification sound from a tone to Custom Audio File so a music file can be picked" 
 * DONE: HoverHints "0.22.0 hovering over Save or Apply explains that Save saves and applies the changes, while Apply applies without saving" 
+* DONE: NoFocusAlert "0.23.0 fix alert notification so after it pops up, it returns focus to the app with the initial focus 
+* WIP: FlashColor "0.24.0 add flash color choices" 
 
 
 
 ## where this is going 
 
-* Add notification option to play music until dismissed, check inpact on beeps and things 
-* Feature: add flash color choices 
+
+
 * Feature: AlertMessage In settings, allow user options for alert 
 * Feature: RepeatAlert Add a repeat button, stop current alert and start new one 
-* 
-* 
+* Add notification option to play music until dismissed, check inpact on beeps and things 
+* Feature: AlertSound1 change alert sound to repeat for a while, and if user does not response, wait 5 minutes and then repeat again 
+* Feature: AlertSound2 add configuration options for AlertSound1

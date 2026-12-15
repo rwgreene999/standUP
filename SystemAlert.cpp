@@ -27,6 +27,9 @@ void SystemAlert::start()
         targetWindow_->setWindowFlags(flags | Qt::WindowStaysOnTopHint);
     }
 
+    // Show the alert without stealing focus from the user's current app.
+    targetWindow_->setAttribute(Qt::WA_ShowWithoutActivating, true);
+
     // Restore from minimized and make sure it is visible after the flag change.
     if (targetWindow_->isMinimized())
     {
@@ -37,9 +40,8 @@ void SystemAlert::start()
         targetWindow_->show();
     }
 
-    // These are the parts that actually put it in front of the user.
+    // Bring the window to the front visually, but do not activate it.
     targetWindow_->raise();
-    targetWindow_->activateWindow();
 
     if (flashEnabled_)
     {
@@ -67,6 +69,7 @@ void SystemAlert::stop()
         targetWindow_->show();
     }
 
+    targetWindow_->setAttribute(Qt::WA_ShowWithoutActivating, false);
     targetWindow_->setWindowOpacity(1.0);
     targetWindow_->setStyleSheet(normalStyleSheet_);
 }
