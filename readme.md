@@ -82,15 +82,14 @@ Also I had to install and use pavucontrol to see what I was playing music to a d
 * DONE: BugBeepToMP3 "0.21.0 clicking Browse switches the notification sound from a tone to Custom Audio File so a music file can be picked" 
 * DONE: HoverHints "0.22.0 hovering over Save or Apply explains that Save saves and applies the changes, while Apply applies without saving" 
 * DONE: NoFocusAlert "0.23.0 fix alert notification so after it pops up, it returns focus to the app with the initial focus 
-* WIP: FlashColor "0.24.0 add flash color choices" 
+* DONE: FlashColor "0.24.0 add flash color choices" 
+* DONE: AlertMessage "0.25.0 allow user options for alert" 
 
 
 
 ## where this is going 
 
 
-
-* Feature: AlertMessage In settings, allow user options for alert 
 * Feature: RepeatAlert Add a repeat button, stop current alert and start new one 
 * Add notification option to play music until dismissed, check inpact on beeps and things 
 * Feature: AlertSound1 change alert sound to repeat for a while, and if user does not response, wait 5 minutes and then repeat again 

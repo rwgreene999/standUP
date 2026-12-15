@@ -37,6 +37,7 @@ private:
     QPushButton *btnBrowseSound_ = nullptr;
     QCheckBox *chkFlash_ = nullptr;
     QComboBox *comboFlashColor_ = nullptr;
+    QLineEdit *txtAlertMessage_ = nullptr;
     QComboBox *comboTheme_ = nullptr;
     QPushButton *btnSave_ = nullptr;
     QPushButton *btnApply_ = nullptr;
