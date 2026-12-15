@@ -36,6 +36,7 @@ private:
     QLineEdit *txtSoundFile_ = nullptr;
     QPushButton *btnBrowseSound_ = nullptr;
     QCheckBox *chkFlash_ = nullptr;
+    QComboBox *comboFlashColor_ = nullptr;
     QComboBox *comboTheme_ = nullptr;
     QPushButton *btnSave_ = nullptr;
     QPushButton *btnApply_ = nullptr;
@@ -44,4 +45,5 @@ private:
 
     void browseForSound();
     void updateSoundControlsState();
+    void updateFlashColorControlsState();
 };

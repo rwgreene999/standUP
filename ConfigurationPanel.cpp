@@ -59,6 +59,12 @@ ConfigurationPanel::ConfigurationPanel(QWidget *parent)
     chkFlash_ = new QCheckBox("Flash screen/window on alert", this);
     chkFlash_->setChecked(true);
     layout->addWidget(chkFlash_);
+    layout->addWidget(new QLabel("Flash color:", this));
+    comboFlashColor_ = new QComboBox(this);
+    comboFlashColor_->addItems({"Yellow", "Red", "Orange", "White", "Lime", "Cyan", "Magenta"});
+    layout->addWidget(comboFlashColor_);
+    connect(chkFlash_, &QCheckBox::toggled, this, [this](bool) { updateFlashColorControlsState(); });
+    updateFlashColorControlsState();
 
     layout->addSpacing(10);
     layout->addWidget(new QLabel("Color Theme:", this));
@@ -122,6 +128,7 @@ AppSettings ConfigurationPanel::settings() const
     settings.soundType = comboSound_->currentText();
     settings.customSoundPath = txtSoundFile_->text();
     settings.flashScreen = chkFlash_->isChecked();
+    settings.flashColor = comboFlashColor_ ? comboFlashColor_->currentText().toLower() : QString("yellow");
     settings.theme = comboTheme_->currentText();
     return settings;
 }
@@ -146,8 +153,22 @@ void ConfigurationPanel::applySettings(const AppSettings &settings)
     comboSound_->setCurrentText(soundType);
     txtSoundFile_->setText(settings.customSoundPath);
     chkFlash_->setChecked(settings.flashScreen);
+    if (comboFlashColor_)
+    {
+        QString fc = settings.flashColor.isEmpty() ? "yellow" : settings.flashColor.toLower();
+        // set by text (case-insensitive match)
+        for (int i = 0; i < comboFlashColor_->count(); ++i)
+        {
+            if (comboFlashColor_->itemText(i).compare(fc, Qt::CaseInsensitive) == 0)
+            {
+                comboFlashColor_->setCurrentIndex(i);
+                break;
+            }
+        }
+    }
     comboTheme_->setCurrentText(settings.theme);
     updateSoundControlsState();
+    updateFlashColorControlsState();
 }
 
 void ConfigurationPanel::updateSoundControlsState()
@@ -156,6 +177,12 @@ void ConfigurationPanel::updateSoundControlsState()
     txtSoundFile_->setEnabled(isCustom);
     // Browse stays available so a built-in sound can be replaced by a music file.
     btnBrowseSound_->setEnabled(true);
+}
+
+void ConfigurationPanel::updateFlashColorControlsState()
+{
+    if (comboFlashColor_)
+        comboFlashColor_->setEnabled(chkFlash_ && chkFlash_->isChecked());
 }
 
 void ConfigurationPanel::browseForSound()
