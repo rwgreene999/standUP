@@ -36,6 +36,7 @@ struct AppSettings
     QString soundType = "High Beep";
     QString customSoundPath;
     bool flashScreen = true;
+    QString flashColor = "yellow";
     QString theme = "Dark";
 
     static QString configFilePath()
@@ -80,6 +81,10 @@ struct AppSettings
         {
             flashScreen = obj["flashScreen"].toBool();
         }
+        if (obj.contains("flashColor") && obj["flashColor"].isString())
+        {
+            flashColor = obj["flashColor"].toString();
+        }
         if (obj.contains("theme") && obj["theme"].isString())
         {
             theme = obj["theme"].toString();
@@ -100,6 +105,7 @@ struct AppSettings
         obj["soundType"] = soundType;
         obj["customSoundPath"] = customSoundPath;
         obj["flashScreen"] = flashScreen;
+        obj["flashColor"] = flashColor;
         obj["theme"] = theme;
 
         const QJsonDocument doc(obj);

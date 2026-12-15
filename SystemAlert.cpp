@@ -12,6 +12,7 @@ void SystemAlert::configure(const AppSettings &settings, const QString &normalSt
     // An alert always takes over the screen by design; only the flash and
     // theme parts of the notification are configurable.
     flashEnabled_ = settings.flashScreen;
+    flashColor_ = settings.flashColor.isEmpty() ? "yellow" : settings.flashColor;
     normalStyleSheet_ = normalStyleSheet;
 }
 
@@ -77,6 +78,6 @@ void SystemAlert::stop()
 void SystemAlert::toggleFlash()
 {
     flashState_ = !flashState_;
-    targetWindow_->setStyleSheet(flashState_ ? "background-color: yellow; color: black;"
+    targetWindow_->setStyleSheet(flashState_ ? QString("background-color: %1; color: black;").arg(flashColor_)
                                              : normalStyleSheet_);
 }

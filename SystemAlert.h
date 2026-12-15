@@ -25,6 +25,7 @@ private:
     QTimer *flashTimer_ = nullptr;
     bool flashState_ = false;
     bool flashEnabled_ = false;
+    QString flashColor_ = "yellow";
     bool isAlerting_ = false;
     QString normalStyleSheet_;
 };
