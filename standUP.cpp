@@ -84,8 +84,9 @@ bool standUP::eventFilter(QObject *watched, QEvent *event)
 {
     if (isAlerting_)
     {
-        // The alert steals focus, so swallow keys for the first 3 seconds to
-        // avoid typing into standUP when the user was typing in another app.
+        // The alert tries not to steal focus, but some window managers may
+        // still activate it. Swallow keys for the first 3 seconds to avoid
+        // typing into standUP when the user was typing in another app.
         if ((event->type() == QEvent::KeyPress ||
              event->type() == QEvent::KeyRelease ||
              event->type() == QEvent::ShortcutOverride) &&
