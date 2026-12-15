@@ -37,6 +37,7 @@ struct AppSettings
     QString customSoundPath;
     bool flashScreen = true;
     QString flashColor = "yellow";
+    QString alertMessage = "Time to stand up! (Click anywhere to dismiss)";
     QString theme = "Dark";
 
     static QString configFilePath()
@@ -85,6 +86,10 @@ struct AppSettings
         {
             flashColor = obj["flashColor"].toString();
         }
+        if (obj.contains("alertMessage") && obj["alertMessage"].isString())
+        {
+            alertMessage = obj["alertMessage"].toString();
+        }
         if (obj.contains("theme") && obj["theme"].isString())
         {
             theme = obj["theme"].toString();
@@ -106,6 +111,7 @@ struct AppSettings
         obj["customSoundPath"] = customSoundPath;
         obj["flashScreen"] = flashScreen;
         obj["flashColor"] = flashColor;
+        obj["alertMessage"] = alertMessage;
         obj["theme"] = theme;
 
         const QJsonDocument doc(obj);

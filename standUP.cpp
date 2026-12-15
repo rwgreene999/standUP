@@ -233,7 +233,8 @@ void standUP::triggerAlert()
     isRunning_ = false;
     isAlerting_ = true;
     alertKeyIgnoreTimer_.start();
-    mainScreen_->statusLabel()->setText("Time to stand up! (Click anywhere to dismiss)");
+    QString msg = settings_.alertMessage.isEmpty() ? QString("Time to stand up! (Click anywhere to dismiss)") : settings_.alertMessage;
+    mainScreen_->statusLabel()->setText(msg);
 
     audioPlayer_->playAlert();
     systemAlert_->start();

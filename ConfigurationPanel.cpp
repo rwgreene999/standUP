@@ -65,6 +65,10 @@ ConfigurationPanel::ConfigurationPanel(QWidget *parent)
     layout->addWidget(comboFlashColor_);
     connect(chkFlash_, &QCheckBox::toggled, this, [this](bool) { updateFlashColorControlsState(); });
     updateFlashColorControlsState();
+    layout->addWidget(new QLabel("Alert message:", this));
+    txtAlertMessage_ = new QLineEdit(this);
+    txtAlertMessage_->setPlaceholderText("Time to stand up! (Click anywhere to dismiss)");
+    layout->addWidget(txtAlertMessage_);
 
     layout->addSpacing(10);
     layout->addWidget(new QLabel("Color Theme:", this));
@@ -129,6 +133,7 @@ AppSettings ConfigurationPanel::settings() const
     settings.customSoundPath = txtSoundFile_->text();
     settings.flashScreen = chkFlash_->isChecked();
     settings.flashColor = comboFlashColor_ ? comboFlashColor_->currentText().toLower() : QString("yellow");
+    settings.alertMessage = txtAlertMessage_ ? txtAlertMessage_->text() : QString("Time to stand up! (Click anywhere to dismiss)");
     settings.theme = comboTheme_->currentText();
     return settings;
 }
@@ -156,7 +161,6 @@ void ConfigurationPanel::applySettings(const AppSettings &settings)
     if (comboFlashColor_)
     {
         QString fc = settings.flashColor.isEmpty() ? "yellow" : settings.flashColor.toLower();
-        // set by text (case-insensitive match)
         for (int i = 0; i < comboFlashColor_->count(); ++i)
         {
             if (comboFlashColor_->itemText(i).compare(fc, Qt::CaseInsensitive) == 0)
@@ -165,6 +169,10 @@ void ConfigurationPanel::applySettings(const AppSettings &settings)
                 break;
             }
         }
+    }
+    if (txtAlertMessage_)
+    {
+        txtAlertMessage_->setText(settings.alertMessage.isEmpty() ? "Time to stand up! (Click anywhere to dismiss)" : settings.alertMessage);
     }
     comboTheme_->setCurrentText(settings.theme);
     updateSoundControlsState();
