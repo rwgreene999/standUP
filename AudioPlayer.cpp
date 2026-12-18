@@ -1,5 +1,6 @@
 #include "AudioPlayer.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <cstdint>
@@ -11,6 +12,7 @@
 #include <QFileInfo>
 #include <QMediaPlayer>
 #include <QRandomGenerator>
+#include <QTimer>
 #include <QUrl>
 
 #ifndef M_PI
@@ -568,6 +570,15 @@ bool isBuiltInSoundName(const QString &soundName)
 }
 } // namespace
 
+namespace
+{
+constexpr int kBuiltInBurstMs = 30 * 1000;
+constexpr int kAlertRetryMs = 5 * 60 * 1000;
+constexpr int kCustomVolumeRampMs = 10 * 1000;
+constexpr int kVolumeRampIntervalMs = 50;
+constexpr float kCustomInitialVolume = 1.0f / 3.0f;
+} // namespace
+
 AudioPlayer::AudioPlayer(QObject *parent)
     : QObject(parent)
 {
@@ -575,6 +586,26 @@ AudioPlayer::AudioPlayer(QObject *parent)
     audioOutput_ = new QAudioOutput(this);
     audioOutput_->setVolume(1.0f);
     player_->setAudioOutput(audioOutput_);
+
+    burstTimer_ = new QTimer(this);
+    burstTimer_->setSingleShot(true);
+    connect(burstTimer_, &QTimer::timeout, this, &AudioPlayer::onBuiltInBurstTimeout);
+
+    retryTimer_ = new QTimer(this);
+    retryTimer_->setSingleShot(true);
+    connect(retryTimer_, &QTimer::timeout, this, &AudioPlayer::onAlertRetryTimeout);
+
+    volumeRampTimer_ = new QTimer(this);
+    volumeRampTimer_->setInterval(kVolumeRampIntervalMs);
+    connect(volumeRampTimer_, &QTimer::timeout, this, &AudioPlayer::updateCustomVolume);
+
+    connect(player_, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status)
+            {
+                if (status == QMediaPlayer::EndOfMedia)
+                {
+                    onPlaybackFinished();
+                }
+            });
 }
 
 AudioPlayer::~AudioPlayer()
@@ -589,35 +620,46 @@ void AudioPlayer::configure(const AppSettings &settings)
 
 void AudioPlayer::playAlert()
 {
+    stopPlayback();
+
     if (settings_.soundType == "Silent")
     {
         return;
     }
 
-    if (settings_.soundType == AppSettings::randomSoundName())
+    QString soundType = settings_.soundType;
+    if (soundType == AppSettings::randomSoundName())
     {
-        playRandomSound();
-        return;
+        soundType = pickRandomSound();
+        if (soundType.isEmpty())
+        {
+            return;
+        }
     }
 
-    if (settings_.soundType == "Custom Audio File")
+    if (soundType == "Custom Audio File")
     {
         if (!settings_.customSoundPath.isEmpty())
         {
-            playFile(settings_.customSoundPath);
+            startCustomAlert(settings_.customSoundPath);
         }
         return;
     }
 
-    playBuiltInSound(settings_.soundType);
+    startBuiltInAlert(soundType);
 }
 
 void AudioPlayer::playPreview(const QString &soundTypeOrPath)
 {
+    stopPlayback();
+
     if (soundTypeOrPath.isEmpty() || soundTypeOrPath.compare("Silent", Qt::CaseInsensitive) == 0)
     {
         return;
     }
+
+    mode_ = PlaybackMode::Preview;
+    audioOutput_->setVolume(1.0f);
 
     if (soundTypeOrPath == AppSettings::randomSoundName())
     {
@@ -645,12 +687,104 @@ void AudioPlayer::playBuiltInSound(const QString &soundName)
     }
 }
 
-void AudioPlayer::playRandomSound()
+void AudioPlayer::startBuiltInAlert(const QString &soundName)
+{
+    activeBuiltInName_ = canonicalBuiltInName(soundName);
+    mode_ = PlaybackMode::AlertBuiltIn;
+    startBuiltInBurst();
+}
+
+void AudioPlayer::startBuiltInBurst()
+{
+    audioOutput_->setVolume(1.0f);
+    burstTimer_->start(kBuiltInBurstMs);
+    playBuiltInSound(activeBuiltInName_);
+}
+
+void AudioPlayer::startCustomAlert(const QString &filePath)
+{
+    activeCustomPath_ = filePath;
+    mode_ = PlaybackMode::AlertCustom;
+    startCustomPlayback();
+}
+
+void AudioPlayer::startCustomPlayback()
+{
+    audioOutput_->setVolume(kCustomInitialVolume);
+    volumeRampElapsed_.start();
+    volumeRampTimer_->start();
+    playFile(activeCustomPath_);
+}
+
+void AudioPlayer::onPlaybackFinished()
+{
+    if (mode_ == PlaybackMode::AlertBuiltIn)
+    {
+        if (burstTimer_->isActive() && !activeBuiltInName_.isEmpty())
+        {
+            playBuiltInSound(activeBuiltInName_);
+        }
+    }
+    else if (mode_ == PlaybackMode::AlertCustom)
+    {
+        volumeRampTimer_->stop();
+        audioOutput_->setVolume(1.0f);
+        retryTimer_->start(kAlertRetryMs);
+    }
+}
+
+void AudioPlayer::onBuiltInBurstTimeout()
+{
+    if (mode_ != PlaybackMode::AlertBuiltIn)
+    {
+        return;
+    }
+
+    if (player_)
+    {
+        player_->stop();
+    }
+    retryTimer_->start(kAlertRetryMs);
+}
+
+void AudioPlayer::onAlertRetryTimeout()
+{
+    if (mode_ == PlaybackMode::AlertBuiltIn)
+    {
+        startBuiltInBurst();
+    }
+    else if (mode_ == PlaybackMode::AlertCustom)
+    {
+        startCustomPlayback();
+    }
+}
+
+void AudioPlayer::updateCustomVolume()
+{
+    if (mode_ != PlaybackMode::AlertCustom)
+    {
+        volumeRampTimer_->stop();
+        return;
+    }
+
+    const qint64 elapsedMs = volumeRampElapsed_.elapsed();
+    if (elapsedMs >= kCustomVolumeRampMs)
+    {
+        audioOutput_->setVolume(1.0f);
+        volumeRampTimer_->stop();
+        return;
+    }
+
+    const float progress = static_cast<float>(elapsedMs) / kCustomVolumeRampMs;
+    audioOutput_->setVolume(kCustomInitialVolume + (1.0f - kCustomInitialVolume) * progress);
+}
+
+QString AudioPlayer::pickRandomSound()
 {
     const QStringList pool = randomSoundPool();
     if (pool.isEmpty())
     {
-        return;
+        return {};
     }
 
     QString pick;
@@ -667,6 +801,17 @@ void AudioPlayer::playRandomSound()
     }
 
     lastRandomSound_ = pick;
+    return pick;
+}
+
+void AudioPlayer::playRandomSound()
+{
+    const QString pick = pickRandomSound();
+    if (pick.isEmpty())
+    {
+        return;
+    }
+
     if (pick == "Custom Audio File")
     {
         playFile(settings_.customSoundPath);
@@ -791,17 +936,36 @@ void AudioPlayer::playFile(const QString &filePath)
         return;
     }
 
-    stopPlayback();
+    player_->stop();
     player_->setSource(QUrl::fromLocalFile(fileInfo.absoluteFilePath()));
     player_->play();
 }
 
 void AudioPlayer::stopPlayback()
 {
+    if (burstTimer_)
+    {
+        burstTimer_->stop();
+    }
+    if (retryTimer_)
+    {
+        retryTimer_->stop();
+    }
+    if (volumeRampTimer_)
+    {
+        volumeRampTimer_->stop();
+    }
     if (player_)
     {
         player_->stop();
     }
+    if (audioOutput_)
+    {
+        audioOutput_->setVolume(1.0f);
+    }
+    mode_ = PlaybackMode::None;
+    activeBuiltInName_.clear();
+    activeCustomPath_.clear();
 }
 
 bool AudioPlayer::isPlaying() const
