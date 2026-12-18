@@ -34,7 +34,11 @@ rm -rf build && cmake -S . -B build && cmake --build build --parallel && ./build
 one line to build and also make deb file ...
 ```
 rm -rf build && cmake -S . -B build && cmake --build build --parallel && (cd build && cpack -G DEB) && ./build/standUP
-
+```
+debug: 
+```
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+cmake --build build --parallel
 ```
 
 
@@ -84,6 +88,7 @@ Also I had to install and use pavucontrol to see what I was playing music to a d
 * DONE: NoFocusAlert "0.23.0 fix alert notification so after it pops up, it returns focus to the app with the initial focus 
 * DONE: FlashColor "0.24.0 add flash color choices" 
 * DONE: AlertMessage "0.25.0 allow user options for alert" 
+* DONE: AlertSound1 "0.26.0 Ramp up custom sound, repeat built-in and custom sounds after 5 minutes if not knowledged." 
 
 
 
@@ -92,5 +97,4 @@ Also I had to install and use pavucontrol to see what I was playing music to a d
 
 * Feature: RepeatAlert Add a repeat button, stop current alert and start new one 
 * Add notification option to play music until dismissed, check inpact on beeps and things 
-* Feature: AlertSound1 change alert sound to repeat for a while, and if user does not response, wait 5 minutes and then repeat again 
 * Feature: AlertSound2 add configuration options for AlertSound1

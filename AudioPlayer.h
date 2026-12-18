@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QMap>
 #include <QObject>
 #include <QStringList>
@@ -8,6 +9,7 @@
 
 class QAudioOutput;
 class QMediaPlayer;
+class QTimer;
 
 class AudioPlayer : public QObject
 {
@@ -22,15 +24,41 @@ public:
     void stopPlayback();
     bool isPlaying() const;
 
+private slots:
+    void onPlaybackFinished();
+    void onBuiltInBurstTimeout();
+    void onAlertRetryTimeout();
+    void updateCustomVolume();
+
 private:
+    enum class PlaybackMode
+    {
+        None,
+        Preview,
+        AlertBuiltIn,
+        AlertCustom
+    };
+
     void playFile(const QString &filePath);
     void playBuiltInSound(const QString &soundName);
+    void startBuiltInAlert(const QString &soundName);
+    void startBuiltInBurst();
+    void startCustomAlert(const QString &filePath);
+    void startCustomPlayback();
     void playRandomSound();
+    QString pickRandomSound();
     QStringList randomSoundPool() const;
     QString ensureBuiltInSoundFile(const QString &soundName);
 
     QMediaPlayer *player_ = nullptr;
     QAudioOutput *audioOutput_ = nullptr;
+    QTimer *burstTimer_ = nullptr;
+    QTimer *retryTimer_ = nullptr;
+    QTimer *volumeRampTimer_ = nullptr;
+    QElapsedTimer volumeRampElapsed_;
+    PlaybackMode mode_ = PlaybackMode::None;
+    QString activeBuiltInName_;
+    QString activeCustomPath_;
     AppSettings settings_;
     QMap<QString, QString> builtInSoundPaths_;
     QString lastRandomSound_;
