@@ -35,6 +35,8 @@ struct AppSettings
 
     QString soundType = "High Beep";
     QString customSoundPath;
+    bool repeatSound = false;
+    int repeatSoundMinutes = 5;
     bool flashScreen = true;
     QString flashColor = "yellow";
     QString alertMessage = "Time to stand up! (Click anywhere to dismiss)";
@@ -78,6 +80,30 @@ struct AppSettings
         {
             customSoundPath = obj["customSoundPath"].toString();
         }
+        if (obj.contains("repeatSound") && obj["repeatSound"].isBool())
+        {
+            repeatSound = obj["repeatSound"].toBool();
+        }
+        if (obj.contains("repeatSoundMinutes"))
+        {
+            if (obj["repeatSoundMinutes"].isDouble())
+            {
+                repeatSoundMinutes = obj["repeatSoundMinutes"].toInt(repeatSoundMinutes);
+            }
+            else if (obj["repeatSoundMinutes"].isString())
+            {
+                bool ok = false;
+                const int value = obj["repeatSoundMinutes"].toString().toInt(&ok);
+                if (ok)
+                {
+                    repeatSoundMinutes = value;
+                }
+            }
+            if (repeatSoundMinutes < 1)
+            {
+                repeatSoundMinutes = 1;
+            }
+        }
         if (obj.contains("flashScreen") && obj["flashScreen"].isBool())
         {
             flashScreen = obj["flashScreen"].toBool();
@@ -109,6 +135,8 @@ struct AppSettings
         QJsonObject obj;
         obj["soundType"] = soundType;
         obj["customSoundPath"] = customSoundPath;
+        obj["repeatSound"] = repeatSound;
+        obj["repeatSoundMinutes"] = repeatSoundMinutes;
         obj["flashScreen"] = flashScreen;
         obj["flashColor"] = flashColor;
         obj["alertMessage"] = alertMessage;

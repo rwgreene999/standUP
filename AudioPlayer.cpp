@@ -573,7 +573,6 @@ bool isBuiltInSoundName(const QString &soundName)
 namespace
 {
 constexpr int kBuiltInBurstMs = 30 * 1000;
-constexpr int kAlertRetryMs = 5 * 60 * 1000;
 constexpr int kCustomVolumeRampMs = 10 * 1000;
 constexpr int kVolumeRampIntervalMs = 50;
 constexpr float kCustomInitialVolume = 1.0f / 3.0f;
@@ -616,6 +615,10 @@ AudioPlayer::~AudioPlayer()
 void AudioPlayer::configure(const AppSettings &settings)
 {
     settings_ = settings;
+    if (!settings_.repeatSound && retryTimer_)
+    {
+        retryTimer_->stop();
+    }
 }
 
 void AudioPlayer::playAlert()
@@ -729,7 +732,10 @@ void AudioPlayer::onPlaybackFinished()
     {
         volumeRampTimer_->stop();
         audioOutput_->setVolume(1.0f);
-        retryTimer_->start(kAlertRetryMs);
+        if (settings_.repeatSound && settings_.repeatSoundMinutes > 0)
+        {
+            retryTimer_->start(settings_.repeatSoundMinutes * 60 * 1000);
+        }
     }
 }
 
@@ -744,7 +750,10 @@ void AudioPlayer::onBuiltInBurstTimeout()
     {
         player_->stop();
     }
-    retryTimer_->start(kAlertRetryMs);
+    if (settings_.repeatSound && settings_.repeatSoundMinutes > 0)
+    {
+        retryTimer_->start(settings_.repeatSoundMinutes * 60 * 1000);
+    }
 }
 
 void AudioPlayer::onAlertRetryTimeout()

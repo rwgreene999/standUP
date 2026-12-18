@@ -11,6 +11,7 @@ class QLabel;
 class QLineEdit;
 class QObject;
 class QPushButton;
+class QSpinBox;
 
 class ConfigurationPanel : public QWidget
 {
@@ -35,6 +36,8 @@ private:
     QComboBox *comboSound_ = nullptr;
     QLineEdit *txtSoundFile_ = nullptr;
     QPushButton *btnBrowseSound_ = nullptr;
+    QCheckBox *chkRepeatSound_ = nullptr;
+    QSpinBox *spinRepeatMinutes_ = nullptr;
     QCheckBox *chkFlash_ = nullptr;
     QComboBox *comboFlashColor_ = nullptr;
     QLineEdit *txtAlertMessage_ = nullptr;
@@ -46,5 +49,6 @@ private:
 
     void browseForSound();
     void updateSoundControlsState();
+    void updateRepeatSoundControlsState();
     void updateFlashColorControlsState();
 };
