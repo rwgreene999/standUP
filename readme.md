@@ -89,6 +89,7 @@ Also I had to install and use pavucontrol to see what I was playing music to a d
 * DONE: FlashColor "0.24.0 add flash color choices" 
 * DONE: AlertMessage "0.25.0 allow user options for alert" 
 * DONE: AlertSound1 "0.26.0 Ramp up custom sound, repeat built-in and custom sounds after 5 minutes if not knowledged." 
+* DONE: AlertSound2 "0.27.0 add configuration options for alert sound repeat"
 
 
 
@@ -96,5 +97,4 @@ Also I had to install and use pavucontrol to see what I was playing music to a d
 
 
 * Feature: RepeatAlert Add a repeat button, stop current alert and start new one 
-* Add notification option to play music until dismissed, check inpact on beeps and things 
-* Feature: AlertSound2 add configuration options for AlertSound1
+* Add notification option to play music until dismissed, check inpact on beeps and things
