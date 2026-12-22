@@ -26,7 +26,7 @@ public:
 
 private slots:
     void onPlaybackFinished();
-    void onBuiltInBurstTimeout();
+    void onAlertPlayLimitTimeout();
     void onAlertRetryTimeout();
     void updateCustomVolume();
 
@@ -45,6 +45,7 @@ private:
     void startBuiltInBurst();
     void startCustomAlert(const QString &filePath);
     void startCustomPlayback();
+    void finishCustomAlert();
     void playRandomSound();
     QString pickRandomSound();
     QStringList randomSoundPool() const;

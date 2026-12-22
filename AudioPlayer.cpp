@@ -572,7 +572,7 @@ bool isBuiltInSoundName(const QString &soundName)
 
 namespace
 {
-constexpr int kBuiltInBurstMs = 30 * 1000;
+constexpr int kAlertPlayLimitMs = 30 * 1000;
 constexpr int kCustomVolumeRampMs = 10 * 1000;
 constexpr int kVolumeRampIntervalMs = 50;
 constexpr float kCustomInitialVolume = 1.0f / 3.0f;
@@ -588,7 +588,7 @@ AudioPlayer::AudioPlayer(QObject *parent)
 
     burstTimer_ = new QTimer(this);
     burstTimer_->setSingleShot(true);
-    connect(burstTimer_, &QTimer::timeout, this, &AudioPlayer::onBuiltInBurstTimeout);
+    connect(burstTimer_, &QTimer::timeout, this, &AudioPlayer::onAlertPlayLimitTimeout);
 
     retryTimer_ = new QTimer(this);
     retryTimer_->setSingleShot(true);
@@ -700,7 +700,7 @@ void AudioPlayer::startBuiltInAlert(const QString &soundName)
 void AudioPlayer::startBuiltInBurst()
 {
     audioOutput_->setVolume(1.0f);
-    burstTimer_->start(kBuiltInBurstMs);
+    burstTimer_->start(kAlertPlayLimitMs);
     playBuiltInSound(activeBuiltInName_);
 }
 
@@ -716,7 +716,19 @@ void AudioPlayer::startCustomPlayback()
     audioOutput_->setVolume(kCustomInitialVolume);
     volumeRampElapsed_.start();
     volumeRampTimer_->start();
+    burstTimer_->start(kAlertPlayLimitMs);
     playFile(activeCustomPath_);
+}
+
+void AudioPlayer::finishCustomAlert()
+{
+    burstTimer_->stop();
+    volumeRampTimer_->stop();
+    audioOutput_->setVolume(1.0f);
+    if (settings_.repeatSound && settings_.repeatSoundMinutes > 0)
+    {
+        retryTimer_->start(settings_.repeatSoundMinutes * 60 * 1000);
+    }
 }
 
 void AudioPlayer::onPlaybackFinished()
@@ -730,29 +742,32 @@ void AudioPlayer::onPlaybackFinished()
     }
     else if (mode_ == PlaybackMode::AlertCustom)
     {
-        volumeRampTimer_->stop();
-        audioOutput_->setVolume(1.0f);
+        // File ended before the play limit; pause before the next play.
+        finishCustomAlert();
+    }
+}
+
+void AudioPlayer::onAlertPlayLimitTimeout()
+{
+    if (mode_ == PlaybackMode::AlertBuiltIn)
+    {
+        if (player_)
+        {
+            player_->stop();
+        }
         if (settings_.repeatSound && settings_.repeatSoundMinutes > 0)
         {
             retryTimer_->start(settings_.repeatSoundMinutes * 60 * 1000);
         }
     }
-}
-
-void AudioPlayer::onBuiltInBurstTimeout()
-{
-    if (mode_ != PlaybackMode::AlertBuiltIn)
+    else if (mode_ == PlaybackMode::AlertCustom)
     {
-        return;
-    }
-
-    if (player_)
-    {
-        player_->stop();
-    }
-    if (settings_.repeatSound && settings_.repeatSoundMinutes > 0)
-    {
-        retryTimer_->start(settings_.repeatSoundMinutes * 60 * 1000);
+        // Custom audio is cut off at the play limit, then paused.
+        if (player_)
+        {
+            player_->stop();
+        }
+        finishCustomAlert();
     }
 }
 

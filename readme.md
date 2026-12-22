@@ -90,11 +90,17 @@ Also I had to install and use pavucontrol to see what I was playing music to a d
 * DONE: AlertMessage "0.25.0 allow user options for alert" 
 * DONE: AlertSound1 "0.26.0 Ramp up custom sound, repeat built-in and custom sounds after 5 minutes if not knowledged." 
 * DONE: AlertSound2 "0.27.0 add configuration options for alert sound repeat"
-
+* DONE: SoundFix "0.27.1" "Generated and custom sounds run for more than 30 seconds.  Need to limit customer to 30 seconds "
 
 
 ## where this is going 
 
 
+* Bug: Stopwatch keeps previous run end run time as start time when clicked to run again. 
 * Feature: RepeatAlert Add a repeat button, stop current alert and start new one 
 * Add notification option to play music until dismissed, check inpact on beeps and things
+
+
+
+
+
