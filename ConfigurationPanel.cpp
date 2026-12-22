@@ -1,5 +1,6 @@
 #include "ConfigurationPanel.h"
 
+#include <algorithm>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -11,6 +12,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 ConfigurationPanel::ConfigurationPanel(QWidget *parent)
@@ -52,7 +54,23 @@ ConfigurationPanel::ConfigurationPanel(QWidget *parent)
         } });
 
     connect(btnBrowseSound_, &QPushButton::clicked, this, &ConfigurationPanel::browseForSound);
+
+    auto *repeatLayout = new QHBoxLayout();
+    chkRepeatSound_ = new QCheckBox("Repeat sound if not acknowledged", this);
+    spinRepeatMinutes_ = new QSpinBox(this);
+    spinRepeatMinutes_->setRange(1, 120);
+    spinRepeatMinutes_->setValue(5);
+    spinRepeatMinutes_->setSuffix(" min");
+    spinRepeatMinutes_->setToolTip("Minutes to wait before repeating the alert sound.");
+    repeatLayout->addWidget(chkRepeatSound_);
+    repeatLayout->addStretch();
+    repeatLayout->addWidget(new QLabel("Every:", this));
+    repeatLayout->addWidget(spinRepeatMinutes_);
+    layout->addLayout(repeatLayout);
+
+    connect(chkRepeatSound_, &QCheckBox::toggled, this, [this](bool) { updateRepeatSoundControlsState(); });
     updateSoundControlsState();
+    updateRepeatSoundControlsState();
 
     layout->addSpacing(10);
     layout->addWidget(new QLabel("Visual Notifications:", this));
@@ -131,6 +149,8 @@ AppSettings ConfigurationPanel::settings() const
     AppSettings settings;
     settings.soundType = comboSound_->currentText();
     settings.customSoundPath = txtSoundFile_->text();
+    settings.repeatSound = chkRepeatSound_ && chkRepeatSound_->isChecked();
+    settings.repeatSoundMinutes = spinRepeatMinutes_ ? spinRepeatMinutes_->value() : 5;
     settings.flashScreen = chkFlash_->isChecked();
     settings.flashColor = comboFlashColor_ ? comboFlashColor_->currentText().toLower() : QString("yellow");
     settings.alertMessage = txtAlertMessage_ ? txtAlertMessage_->text() : QString("Time to stand up! (Click anywhere to dismiss)");
@@ -157,6 +177,14 @@ void ConfigurationPanel::applySettings(const AppSettings &settings)
     }
     comboSound_->setCurrentText(soundType);
     txtSoundFile_->setText(settings.customSoundPath);
+    if (chkRepeatSound_)
+    {
+        chkRepeatSound_->setChecked(settings.repeatSound);
+    }
+    if (spinRepeatMinutes_)
+    {
+        spinRepeatMinutes_->setValue(std::clamp(settings.repeatSoundMinutes, 1, 120));
+    }
     chkFlash_->setChecked(settings.flashScreen);
     if (comboFlashColor_)
     {
@@ -176,6 +204,7 @@ void ConfigurationPanel::applySettings(const AppSettings &settings)
     }
     comboTheme_->setCurrentText(settings.theme);
     updateSoundControlsState();
+    updateRepeatSoundControlsState();
     updateFlashColorControlsState();
 }
 
@@ -185,6 +214,21 @@ void ConfigurationPanel::updateSoundControlsState()
     txtSoundFile_->setEnabled(isCustom);
     // Browse stays available so a built-in sound can be replaced by a music file.
     btnBrowseSound_->setEnabled(true);
+    updateRepeatSoundControlsState();
+}
+
+void ConfigurationPanel::updateRepeatSoundControlsState()
+{
+    const bool soundEnabled = comboSound_ && (comboSound_->currentText() != "Silent");
+    if (chkRepeatSound_)
+    {
+        chkRepeatSound_->setEnabled(soundEnabled);
+    }
+    const bool repeatActive = soundEnabled && chkRepeatSound_ && chkRepeatSound_->isChecked();
+    if (spinRepeatMinutes_)
+    {
+        spinRepeatMinutes_->setEnabled(repeatActive);
+    }
 }
 
 void ConfigurationPanel::updateFlashColorControlsState()
