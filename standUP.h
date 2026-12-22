@@ -48,6 +48,7 @@ private slots:
 private:
     void startTimerExecution();
     void stopTimer();
+    void showStopwatchWindow(bool startImmediately);
     void applyTheme(const QString &themeName = QString());
     QString pickRandomTheme() const;
     void updateSessionTheme(const QString &previousTheme);

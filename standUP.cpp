@@ -342,27 +342,35 @@ void standUP::showMainScreen()
 
 void standUP::onOpenStopwatch()
 {
-    if (!stopwatchWindow_)
-    {
-        stopwatchWindow_ = new StopwatchWindow();
-        stopwatchWindow_->setStyleSheet(normalStyleSheet_);
-    }
-    stopwatchWindow_->show();
-    stopwatchWindow_->raise();
-    stopwatchWindow_->activateWindow();
+    showStopwatchWindow(false);
 }
 
 void standUP::onBeginStopwatch()
+{
+    showStopwatchWindow(true);
+}
+
+void standUP::showStopwatchWindow(bool startImmediately)
 {
     if (!stopwatchWindow_)
     {
         stopwatchWindow_ = new StopwatchWindow();
         stopwatchWindow_->setStyleSheet(normalStyleSheet_);
     }
+    else if (!stopwatchWindow_->isVisible())
+    {
+        // Reopened after being closed: start fresh rather than resuming the previous run.
+        stopwatchWindow_->resetStopwatch();
+    }
+
     stopwatchWindow_->show();
     stopwatchWindow_->raise();
     stopwatchWindow_->activateWindow();
-    stopwatchWindow_->startStopwatch();
+
+    if (startImmediately)
+    {
+        stopwatchWindow_->startStopwatch();
+    }
 }
 
 void standUP::startTimerExecution()
