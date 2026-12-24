@@ -38,6 +38,7 @@ private:
     QPushButton *btnBrowseSound_ = nullptr;
     QCheckBox *chkRepeatSound_ = nullptr;
     QSpinBox *spinRepeatMinutes_ = nullptr;
+    QSpinBox *spinRepeatMaxMinutes_ = nullptr;
     QCheckBox *chkFlash_ = nullptr;
     QComboBox *comboFlashColor_ = nullptr;
     QLineEdit *txtAlertMessage_ = nullptr;

@@ -33,10 +33,14 @@ struct AppSettings
 
     static QString randomSoundName() { return QStringLiteral("Random Sound"); }
 
+    static constexpr int defaultRepeatMaxMinutes = 30;
+    static constexpr int maxRepeatMinutes = 120;
+
     QString soundType = "High Beep";
     QString customSoundPath;
     bool repeatSound = false;
     int repeatSoundMinutes = 5;
+    int repeatSoundMaxMinutes = defaultRepeatMaxMinutes;
     bool flashScreen = true;
     QString flashColor = "yellow";
     QString alertMessage = "Time to stand up! (Click anywhere to dismiss)";
@@ -103,6 +107,34 @@ struct AppSettings
             {
                 repeatSoundMinutes = 1;
             }
+            else if (repeatSoundMinutes > maxRepeatMinutes)
+            {
+                repeatSoundMinutes = maxRepeatMinutes;
+            }
+        }
+        if (obj.contains("repeatSoundMaxMinutes"))
+        {
+            if (obj["repeatSoundMaxMinutes"].isDouble())
+            {
+                repeatSoundMaxMinutes = obj["repeatSoundMaxMinutes"].toInt(repeatSoundMaxMinutes);
+            }
+            else if (obj["repeatSoundMaxMinutes"].isString())
+            {
+                bool ok = false;
+                const int value = obj["repeatSoundMaxMinutes"].toString().toInt(&ok);
+                if (ok)
+                {
+                    repeatSoundMaxMinutes = value;
+                }
+            }
+            if (repeatSoundMaxMinutes < 1)
+            {
+                repeatSoundMaxMinutes = 1;
+            }
+            else if (repeatSoundMaxMinutes > maxRepeatMinutes)
+            {
+                repeatSoundMaxMinutes = maxRepeatMinutes;
+            }
         }
         if (obj.contains("flashScreen") && obj["flashScreen"].isBool())
         {
@@ -137,6 +169,7 @@ struct AppSettings
         obj["customSoundPath"] = customSoundPath;
         obj["repeatSound"] = repeatSound;
         obj["repeatSoundMinutes"] = repeatSoundMinutes;
+        obj["repeatSoundMaxMinutes"] = repeatSoundMaxMinutes;
         obj["flashScreen"] = flashScreen;
         obj["flashColor"] = flashColor;
         obj["alertMessage"] = alertMessage;

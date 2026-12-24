@@ -24,10 +24,14 @@ public:
     void stopPlayback();
     bool isPlaying() const;
 
+signals:
+    void alertRepeatLimitReached();
+
 private slots:
     void onPlaybackFinished();
     void onAlertPlayLimitTimeout();
     void onAlertRetryTimeout();
+    void onAlertRepeatDeadlineTimeout();
     void updateCustomVolume();
 
 private:
@@ -50,11 +54,14 @@ private:
     QString pickRandomSound();
     QStringList randomSoundPool() const;
     QString ensureBuiltInSoundFile(const QString &soundName);
+    void armRepeatDeadline();
+    void scheduleRepeat();
 
     QMediaPlayer *player_ = nullptr;
     QAudioOutput *audioOutput_ = nullptr;
     QTimer *burstTimer_ = nullptr;
     QTimer *retryTimer_ = nullptr;
+    QTimer *repeatDeadlineTimer_ = nullptr;
     QTimer *volumeRampTimer_ = nullptr;
     QElapsedTimer volumeRampElapsed_;
     PlaybackMode mode_ = PlaybackMode::None;
