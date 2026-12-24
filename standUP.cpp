@@ -46,6 +46,15 @@ standUP::standUP(QWidget *parent)
     audioPlayer_ = new AudioPlayer(this);
     systemAlert_ = new SystemAlert(this, this);
 
+    connect(audioPlayer_, &AudioPlayer::alertRepeatLimitReached, this, [this]()
+            {
+        if (!isAlerting_)
+        {
+            return;
+        }
+        dismissAlert();
+        mainScreen_->statusLabel()->setText("Status: Idle (alert timed out)"); });
+
     connect(mainScreen_, &MainScreen::applyInputRequested, this, &standUP::onApplyInputTime);
     connect(mainScreen_, &MainScreen::goStopRequested, this, &standUP::onToggleGoStop);
     connect(mainScreen_, &MainScreen::pauseResumeRequested, this, &standUP::onTogglePauseResume);

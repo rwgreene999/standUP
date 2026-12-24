@@ -57,17 +57,39 @@ ConfigurationPanel::ConfigurationPanel(QWidget *parent)
 
     auto *repeatLayout = new QHBoxLayout();
     chkRepeatSound_ = new QCheckBox("Repeat sound if not acknowledged", this);
+    repeatLayout->addWidget(chkRepeatSound_);
+    repeatLayout->addStretch();
+    layout->addLayout(repeatLayout);
+
+    auto *repeatTimingLayout = new QHBoxLayout();
+    repeatTimingLayout->addWidget(new QLabel("Repeat every:", this));
     spinRepeatMinutes_ = new QSpinBox(this);
-    spinRepeatMinutes_->setRange(1, 120);
+    spinRepeatMinutes_->setRange(1, AppSettings::maxRepeatMinutes);
     spinRepeatMinutes_->setValue(5);
     spinRepeatMinutes_->setSuffix(" min");
     spinRepeatMinutes_->setToolTip("Minutes to wait before repeating the alert sound.");
-    repeatLayout->addWidget(chkRepeatSound_);
-    repeatLayout->addStretch();
-    repeatLayout->addWidget(new QLabel("Every:", this));
-    repeatLayout->addWidget(spinRepeatMinutes_);
-    layout->addLayout(repeatLayout);
+    repeatTimingLayout->addWidget(spinRepeatMinutes_);
+    repeatTimingLayout->addSpacing(8);
+    repeatTimingLayout->addWidget(new QLabel("Stop after:", this));
+    spinRepeatMaxMinutes_ = new QSpinBox(this);
+    spinRepeatMaxMinutes_->setRange(spinRepeatMinutes_->value(), AppSettings::maxRepeatMinutes);
+    spinRepeatMaxMinutes_->setValue(AppSettings::defaultRepeatMaxMinutes);
+    spinRepeatMaxMinutes_->setSuffix(" min");
+    spinRepeatMaxMinutes_->setToolTip("Stop repeating and dismiss the alert after this many minutes.");
+    repeatTimingLayout->addWidget(spinRepeatMaxMinutes_);
+    repeatTimingLayout->addStretch();
+    layout->addLayout(repeatTimingLayout);
 
+    connect(spinRepeatMinutes_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int minutes)
+            {
+        if (spinRepeatMaxMinutes_)
+        {
+            spinRepeatMaxMinutes_->setMinimum(minutes);
+            if (spinRepeatMaxMinutes_->value() < minutes)
+            {
+                spinRepeatMaxMinutes_->setValue(minutes);
+            }
+        } });
     connect(chkRepeatSound_, &QCheckBox::toggled, this, [this](bool) { updateRepeatSoundControlsState(); });
     updateSoundControlsState();
     updateRepeatSoundControlsState();
@@ -151,6 +173,7 @@ AppSettings ConfigurationPanel::settings() const
     settings.customSoundPath = txtSoundFile_->text();
     settings.repeatSound = chkRepeatSound_ && chkRepeatSound_->isChecked();
     settings.repeatSoundMinutes = spinRepeatMinutes_ ? spinRepeatMinutes_->value() : 5;
+    settings.repeatSoundMaxMinutes = spinRepeatMaxMinutes_ ? spinRepeatMaxMinutes_->value() : AppSettings::defaultRepeatMaxMinutes;
     settings.flashScreen = chkFlash_->isChecked();
     settings.flashColor = comboFlashColor_ ? comboFlashColor_->currentText().toLower() : QString("yellow");
     settings.alertMessage = txtAlertMessage_ ? txtAlertMessage_->text() : QString("Time to stand up! (Click anywhere to dismiss)");
@@ -183,7 +206,12 @@ void ConfigurationPanel::applySettings(const AppSettings &settings)
     }
     if (spinRepeatMinutes_)
     {
-        spinRepeatMinutes_->setValue(std::clamp(settings.repeatSoundMinutes, 1, 120));
+        spinRepeatMinutes_->setValue(std::clamp(settings.repeatSoundMinutes, 1, AppSettings::maxRepeatMinutes));
+    }
+    if (spinRepeatMaxMinutes_)
+    {
+        spinRepeatMaxMinutes_->setMinimum(spinRepeatMinutes_ ? spinRepeatMinutes_->value() : 1);
+        spinRepeatMaxMinutes_->setValue(std::clamp(settings.repeatSoundMaxMinutes, 1, AppSettings::maxRepeatMinutes));
     }
     chkFlash_->setChecked(settings.flashScreen);
     if (comboFlashColor_)
@@ -228,6 +256,10 @@ void ConfigurationPanel::updateRepeatSoundControlsState()
     if (spinRepeatMinutes_)
     {
         spinRepeatMinutes_->setEnabled(repeatActive);
+    }
+    if (spinRepeatMaxMinutes_)
+    {
+        spinRepeatMaxMinutes_->setEnabled(repeatActive);
     }
 }
 

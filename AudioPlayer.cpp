@@ -594,6 +594,10 @@ AudioPlayer::AudioPlayer(QObject *parent)
     retryTimer_->setSingleShot(true);
     connect(retryTimer_, &QTimer::timeout, this, &AudioPlayer::onAlertRetryTimeout);
 
+    repeatDeadlineTimer_ = new QTimer(this);
+    repeatDeadlineTimer_->setSingleShot(true);
+    connect(repeatDeadlineTimer_, &QTimer::timeout, this, &AudioPlayer::onAlertRepeatDeadlineTimeout);
+
     volumeRampTimer_ = new QTimer(this);
     volumeRampTimer_->setInterval(kVolumeRampIntervalMs);
     connect(volumeRampTimer_, &QTimer::timeout, this, &AudioPlayer::updateCustomVolume);
@@ -618,6 +622,7 @@ void AudioPlayer::configure(const AppSettings &settings)
     if (!settings_.repeatSound && retryTimer_)
     {
         retryTimer_->stop();
+        repeatDeadlineTimer_->stop();
     }
 }
 
@@ -693,26 +698,50 @@ void AudioPlayer::playBuiltInSound(const QString &soundName)
 void AudioPlayer::startBuiltInAlert(const QString &soundName)
 {
     activeBuiltInName_ = canonicalBuiltInName(soundName);
+    if (ensureBuiltInSoundFile(activeBuiltInName_).isEmpty())
+    {
+        activeBuiltInName_.clear();
+        return;
+    }
     mode_ = PlaybackMode::AlertBuiltIn;
+    armRepeatDeadline();
     startBuiltInBurst();
 }
 
 void AudioPlayer::startBuiltInBurst()
 {
+    const QString path = ensureBuiltInSoundFile(activeBuiltInName_);
+    if (path.isEmpty())
+    {
+        stopPlayback();
+        return;
+    }
     audioOutput_->setVolume(1.0f);
     burstTimer_->start(kAlertPlayLimitMs);
-    playBuiltInSound(activeBuiltInName_);
+    playFile(path);
 }
 
 void AudioPlayer::startCustomAlert(const QString &filePath)
 {
+    const QFileInfo info(filePath);
+    if (filePath.isEmpty() || !info.exists() || !info.isFile())
+    {
+        return;
+    }
     activeCustomPath_ = filePath;
     mode_ = PlaybackMode::AlertCustom;
+    armRepeatDeadline();
     startCustomPlayback();
 }
 
 void AudioPlayer::startCustomPlayback()
 {
+    const QFileInfo info(activeCustomPath_);
+    if (!info.exists() || !info.isFile())
+    {
+        stopPlayback();
+        return;
+    }
     audioOutput_->setVolume(kCustomInitialVolume);
     volumeRampElapsed_.start();
     volumeRampTimer_->start();
@@ -725,9 +754,26 @@ void AudioPlayer::finishCustomAlert()
     burstTimer_->stop();
     volumeRampTimer_->stop();
     audioOutput_->setVolume(1.0f);
+    scheduleRepeat();
+}
+
+void AudioPlayer::armRepeatDeadline()
+{
     if (settings_.repeatSound && settings_.repeatSoundMinutes > 0)
     {
-        retryTimer_->start(settings_.repeatSoundMinutes * 60 * 1000);
+        const int repeatMinutes = std::clamp(settings_.repeatSoundMinutes, 1, AppSettings::maxRepeatMinutes);
+        const int maxMinutes = std::clamp(std::max(settings_.repeatSoundMaxMinutes, repeatMinutes),
+                                          1, AppSettings::maxRepeatMinutes);
+        repeatDeadlineTimer_->start(maxMinutes * 60 * 1000);
+    }
+}
+
+void AudioPlayer::scheduleRepeat()
+{
+    if (settings_.repeatSound && settings_.repeatSoundMinutes > 0)
+    {
+        const int repeatMinutes = std::clamp(settings_.repeatSoundMinutes, 1, AppSettings::maxRepeatMinutes);
+        retryTimer_->start(repeatMinutes * 60 * 1000);
     }
 }
 
@@ -755,10 +801,7 @@ void AudioPlayer::onAlertPlayLimitTimeout()
         {
             player_->stop();
         }
-        if (settings_.repeatSound && settings_.repeatSoundMinutes > 0)
-        {
-            retryTimer_->start(settings_.repeatSoundMinutes * 60 * 1000);
-        }
+        scheduleRepeat();
     }
     else if (mode_ == PlaybackMode::AlertCustom)
     {
@@ -781,6 +824,12 @@ void AudioPlayer::onAlertRetryTimeout()
     {
         startCustomPlayback();
     }
+}
+
+void AudioPlayer::onAlertRepeatDeadlineTimeout()
+{
+    stopPlayback();
+    emit alertRepeatLimitReached();
 }
 
 void AudioPlayer::updateCustomVolume()
@@ -967,6 +1016,11 @@ void AudioPlayer::playFile(const QString &filePath)
 
 void AudioPlayer::stopPlayback()
 {
+    // Clear the mode before stopping the player so a synchronous
+    // EndOfMedia/status change cannot re-arm playback or a repeat timer.
+    mode_ = PlaybackMode::None;
+    activeBuiltInName_.clear();
+    activeCustomPath_.clear();
     if (burstTimer_)
     {
         burstTimer_->stop();
@@ -974,6 +1028,10 @@ void AudioPlayer::stopPlayback()
     if (retryTimer_)
     {
         retryTimer_->stop();
+    }
+    if (repeatDeadlineTimer_)
+    {
+        repeatDeadlineTimer_->stop();
     }
     if (volumeRampTimer_)
     {
@@ -987,9 +1045,6 @@ void AudioPlayer::stopPlayback()
     {
         audioOutput_->setVolume(1.0f);
     }
-    mode_ = PlaybackMode::None;
-    activeBuiltInName_.clear();
-    activeCustomPath_.clear();
 }
 
 bool AudioPlayer::isPlaying() const
