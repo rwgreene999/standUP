@@ -513,6 +513,162 @@ QByteArray synthWindChime()
     return createWav(samples, sampleRate);
 }
 
+void addSineTone(std::vector<int16_t> &samples, int sampleRate,
+                 double startSec, double durationSec, double freq, double amp,
+                 double attackSec, double decayRate,
+                 double harmonic2 = 0.0, double harmonic3 = 0.0,
+                 double inharmonicRatio = 0.0, double inharmonicAmp = 0.0)
+{
+    const int startSample = static_cast<int>(startSec * sampleRate);
+    const int toneSamples = static_cast<int>(durationSec * sampleRate);
+    const int attack = std::max(1, static_cast<int>(attackSec * sampleRate));
+    const int release = std::max(1, static_cast<int>(0.015 * sampleRate));
+
+    for (int i = 0; i < toneSamples; ++i)
+    {
+        const int targetIdx = startSample + i;
+        if (targetIdx < 0)
+            continue;
+        if (targetIdx >= static_cast<int>(samples.size()))
+            break;
+
+        const double t = static_cast<double>(i) / sampleRate;
+        double env = std::exp(-decayRate * t);
+        if (i < attack)
+            env *= static_cast<double>(i) / attack;
+        if (i > toneSamples - release)
+            env *= static_cast<double>(toneSamples - i) / release;
+
+        const double phase = 2.0 * M_PI * freq * t;
+        double wave = std::sin(phase)
+                    + harmonic2 * std::sin(2.0 * phase)
+                    + harmonic3 * std::sin(3.0 * phase);
+        if (inharmonicAmp != 0.0)
+            wave += inharmonicAmp * std::sin(inharmonicRatio * phase);
+
+        int32_t val = samples[targetIdx] + static_cast<int32_t>(amp * env * wave);
+        if (val > 32767)
+            val = 32767;
+        if (val < -32768)
+            val = -32768;
+        samples[targetIdx] = static_cast<int16_t>(val);
+    }
+}
+
+QByteArray synthCanonInDMinor()
+{
+    const int sampleRate = 44100;
+    const double beat = 0.80;
+    const double totalDur = beat * 16.0 + 0.65;
+    const int numSamples = static_cast<int>(totalDur * sampleRate);
+    std::vector<int16_t> samples(numSamples, 0);
+
+    // i - V - VI - III - iv - i - iv - V in D minor.
+    struct Chord
+    {
+        double bass;
+        double arp[4];
+    };
+    const Chord chords[8] = {
+        {146.83, {293.66, 349.23, 440.00, 587.33}}, // Dm
+        {110.00, {220.00, 277.18, 329.63, 440.00}}, // A
+        {116.54, {233.08, 293.66, 349.23, 466.16}}, // Bb
+        {87.31,  {174.61, 220.00, 261.63, 349.23}}, // F
+        {98.00,  {196.00, 233.08, 293.66, 392.00}}, // Gm
+        {73.42,  {146.83, 174.61, 220.00, 293.66}}, // Dm
+        {98.00,  {196.00, 233.08, 293.66, 392.00}}, // Gm
+        {110.00, {220.00, 277.18, 329.63, 440.00}}  // A
+    };
+
+    const double melody[16] = {
+        698.46, 659.25, 587.33, 523.25, 466.16, 440.00, 466.16, 554.37,
+        587.33, 554.37, 466.16, 440.00, 392.00, 349.23, 392.00, 329.63
+    };
+
+    for (int i = 0; i < 16; ++i)
+    {
+        const Chord &chord = chords[i % 8];
+        const double start = i * beat;
+
+        addSineTone(samples, sampleRate, start, beat * 1.5, chord.bass, 6500.0,
+                    0.02, 1.4, 0.15, 0.05);
+
+        for (int j = 0; j < 4; ++j)
+        {
+            addSineTone(samples, sampleRate, start + j * beat / 4.0, beat * 0.9,
+                        chord.arp[j], 2600.0, 0.008, 5.0, 0.15, 0.04);
+        }
+
+        addSineTone(samples, sampleRate, start, beat * 1.05, melody[i], 9500.0,
+                    0.015, 1.8, 0.22, 0.07);
+    }
+
+    return createWav(samples, sampleRate);
+}
+
+QByteArray synthCarolOfTheBells()
+{
+    const int sampleRate = 44100;
+    const double beat = 0.40;
+    const double barDur = beat * 3.0;
+    const int numBars = 12;
+    const double totalDur = barDur * numBars + 0.45;
+    const int numSamples = static_cast<int>(totalDur * sampleRate);
+    std::vector<int16_t> samples(numSamples, 0);
+
+    const double bb4 = 466.16;
+    const double a4 = 440.00;
+    const double g4 = 391.99;
+    const double d5 = 587.33;
+    const double c5 = 523.25;
+
+    const double bassRoots[numBars] = {
+        98.00, 98.00, 98.00, 98.00,
+        98.00, 87.31, 77.78, 73.42,
+        98.00, 98.00, 98.00, 98.00
+    };
+    const double padRoots[numBars] = {
+        196.00, 196.00, 196.00, 196.00,
+        196.00, 174.61, 155.56, 146.83,
+        196.00, 196.00, 196.00, 196.00
+    };
+    const double padFifths[numBars] = {
+        293.66, 293.66, 293.66, 293.66,
+        293.66, 261.63, 233.08, 220.00,
+        293.66, 293.66, 293.66, 293.66
+    };
+
+    for (int bar = 0; bar < numBars; ++bar)
+    {
+        const double barStart = bar * barDur;
+
+        addSineTone(samples, sampleRate, barStart, barDur * 0.95, bassRoots[bar],
+                    6200.0, 0.01, 2.0, 0.10, 0.0);
+        addSineTone(samples, sampleRate, barStart, barDur, padRoots[bar],
+                    1900.0, 0.05, 1.2, 0.12, 0.04);
+        addSineTone(samples, sampleRate, barStart, barDur, padFifths[bar],
+                    1500.0, 0.05, 1.2, 0.08, 0.02);
+
+        const double note1 = (bar < 8) ? bb4 : d5;
+        const double note2 = (bar < 8) ? a4 : c5;
+        const double note3 = (bar < 8) ? bb4 : d5;
+        const double note4 = (bar < 8) ? g4 : bb4;
+
+        const double starts[4] = {0.0, 1.0, 1.5, 2.0};
+        const double durs[4] = {1.0, 0.5, 0.5, 1.0};
+        const double freqs[4] = {note1, note2, note3, note4};
+
+        for (int n = 0; n < 4; ++n)
+        {
+            addSineTone(samples, sampleRate, barStart + starts[n] * beat,
+                        durs[n] * beat, freqs[n], 10500.0, 0.003, 4.5,
+                        0.32, 0.12, 2.76, 0.16);
+        }
+    }
+
+    return createWav(samples, sampleRate);
+}
+
 QString canonicalBuiltInName(const QString &soundName)
 {
     if (soundName.compare("Default Beep", Qt::CaseInsensitive) == 0 ||
@@ -560,6 +716,15 @@ QString canonicalBuiltInName(const QString &soundName)
     if (soundName.compare("Twinkle", Qt::CaseInsensitive) == 0)
     {
         return "Twinkle";
+    }
+    if (soundName.compare("Canon in D Minor", Qt::CaseInsensitive) == 0 ||
+        soundName.compare("Canon in d-minor", Qt::CaseInsensitive) == 0)
+    {
+        return "Canon in D Minor";
+    }
+    if (soundName.compare("Carol of the Bells", Qt::CaseInsensitive) == 0)
+    {
+        return "Carol of the Bells";
     }
     return soundName;
 }
@@ -975,6 +1140,16 @@ QString AudioPlayer::ensureBuiltInSoundFile(const QString &soundName)
     {
         fileName = "standUP_twinkle.wav";
         wavData = synthTwinkle();
+    }
+    else if (name == "Canon in D Minor")
+    {
+        fileName = "standUP_canon_in_d_minor.wav";
+        wavData = synthCanonInDMinor();
+    }
+    else if (name == "Carol of the Bells")
+    {
+        fileName = "standUP_carol_of_the_bells.wav";
+        wavData = synthCarolOfTheBells();
     }
     else
     {
