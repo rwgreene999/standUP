@@ -93,6 +93,7 @@ Also I had to install and use pavucontrol to see what I was playing music to a d
 * DONE: SoundFix "0.27.1" "Generated and custom sounds run for more than 30 seconds.  Need to limit customer to 30 seconds "
 * DONE:  Stopwatch "0.27.2 Stopwatch remembers previous runs, when started, start fresh" 
 * DONE: FixRepeat "0.28.0 limit alert repeat duration and auto-dismiss unacknowledged alerts"
+* DONE: MelodyAlerts "0.29.0 add generated Canon in D Minor and Carol of the Bells alert sounds"
 
 
 ## where this is going , backlog

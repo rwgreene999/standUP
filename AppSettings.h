@@ -27,7 +27,8 @@ struct AppSettings
     {
         static const QStringList names = {
             "High Beep", "Low Beep", "Triple Low Beep", "Frog", "Hummingbird",
-            "Sonar Ping", "Wind Chime", "Wabble", "Fairy Walk", "Whoop Whoop", "Twinkle"};
+            "Sonar Ping", "Wind Chime", "Wabble", "Fairy Walk", "Whoop Whoop", "Twinkle",
+            "Canon in D Minor", "Carol of the Bells"};
         return names;
     }
 
